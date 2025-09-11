@@ -11,6 +11,7 @@ export interface IStorage {
   getUserByHandle(handle: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser & { passwordHash: string }): Promise<User>;
+  updateUser(id: string, updates: Partial<Pick<InsertUser, 'bio' | 'links' | 'genres'>>): Promise<User>;
   
   // Post operations
   getPosts(currentUserId?: string): Promise<Post[]>;
@@ -70,6 +71,22 @@ export class DatabaseStorage implements IStorage {
         role: 'artist' // Ensure role is always set to 'artist' for security
       } as any)
       .returning();
+    return user;
+  }
+
+  async updateUser(id: string, updates: Partial<Pick<InsertUser, 'bio' | 'links' | 'genres'>>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    
+    if (!user) {
+      throw new Error('User not found');
+    }
     return user;
   }
   

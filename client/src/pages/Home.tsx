@@ -25,7 +25,7 @@ function Home() {
                 </Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/profile" data-testid="link-profile">
+                <Link href={`/profile/${(user as any)?.user?.handle}`} data-testid="link-profile">
                   Profile
                 </Link>
               </Button>

@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Heart, MessageCircle, Share2, Send } from "lucide-react";
 import { useState } from "react";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -202,7 +203,12 @@ function Feed() {
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="font-semibold">{post.author?.handle || 'Unknown'}</p>
+                      <Link 
+                        href={`/profile/${post.author?.handle}`} 
+                        className="font-semibold hover:underline"
+                      >
+                        {post.author?.handle || 'Unknown'}
+                      </Link>
                       <p className="text-sm text-muted-foreground">
                         {new Date(post.createdAt).toLocaleDateString()}
                       </p>
@@ -265,7 +271,12 @@ function Feed() {
                               </Avatar>
                               <div className="flex-1">
                                 <div className="bg-muted rounded-lg p-3">
-                                  <p className="font-semibold text-sm">{comment.author?.handle || 'Unknown'}</p>
+                                  <Link 
+                                    href={`/profile/${comment.author?.handle}`} 
+                                    className="font-semibold text-sm hover:underline"
+                                  >
+                                    {comment.author?.handle || 'Unknown'}
+                                  </Link>
                                   <p className="text-sm">{comment.body}</p>
                                 </div>
                                 <p className="text-xs text-muted-foreground mt-1">

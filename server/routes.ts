@@ -317,6 +317,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Profile Routes
+  app.get('/api/users/:handle', async (req, res) => {
+    try {
+      const user = await storage.getUserByHandle(req.params.handle);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      
+      // Return public user data (exclude sensitive information)
+      const publicUser = {
+        id: user.id,
+        handle: user.handle,
+        role: user.role,
+        verified: user.verified,
+        bio: user.bio,
+        links: user.links,
+        genres: user.genres,
+        createdAt: user.createdAt
+      };
+      
+      res.json(publicUser);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch user profile' });
+    }
+  });
+
+  app.put('/api/users/profile', requireAuth, async (req, res) => {
+    try {
+      const updateData = z.object({
+        bio: z.string().optional(),
+        links: z.array(z.string()).optional(),
+        genres: z.array(z.string()).optional()
+      }).parse(req.body);
+      
+      const user = await storage.updateUser(req.session.userId!, updateData);
+      
+      // Return updated public user data
+      const publicUser = {
+        id: user.id,
+        handle: user.handle,
+        role: user.role,
+        verified: user.verified,
+        bio: user.bio,
+        links: user.links,
+        genres: user.genres,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt
+      };
+      
+      res.json(publicUser);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to update profile' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
