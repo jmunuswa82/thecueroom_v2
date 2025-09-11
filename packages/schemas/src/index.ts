@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   handle: varchar("handle", { length: 50 }).notNull().unique(),
   email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
   role: userRoleEnum("role").notNull().default("artist"),
   verified: boolean("verified").notNull().default(false),
   bio: text("bio"),
@@ -195,6 +196,8 @@ export const reportsRelations = relations(reports, ({ one }) => ({
 // Zod schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+  passwordHash: true,
+  role: true,
   createdAt: true,
   updatedAt: true,
 });

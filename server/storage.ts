@@ -9,7 +9,8 @@ export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByHandle(handle: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser & { passwordHash: string }): Promise<User>;
   
   // Post operations
   getPosts(): Promise<Post[]>;
@@ -54,10 +55,18 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser & { passwordHash: string }): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values([insertUser])
+      .values({
+        ...insertUser,
+        role: 'artist' // Ensure role is always set to 'artist' for security
+      } as any)
       .returning();
     return user;
   }
@@ -192,7 +201,7 @@ export class DatabaseStorage implements IStorage {
   async createNewsItem(insertNews: InsertNewsItem): Promise<NewsItem> {
     const [newsItem] = await db
       .insert(newsItems)
-      .values([insertNews])
+      .values(insertNews)
       .returning();
     return newsItem;
   }
