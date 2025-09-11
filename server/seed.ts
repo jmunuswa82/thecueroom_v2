@@ -13,7 +13,7 @@ async function seed() {
     await db.insert(users).values({
       handle: "admin",
       email: "admin@thecueroom.com",
-      password: hashedPassword,
+      passwordHash: hashedPassword,
       role: "admin",
       verified: true,
       bio: "System Administrator",
