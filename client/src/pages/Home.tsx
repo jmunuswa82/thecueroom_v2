@@ -1,10 +1,28 @@
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
 import { LoginModal } from "@/components/LoginModal";
-import { Bot, Palette, Shield, Lock, Newspaper, MapPin, Settings, Users, CheckCircle, Search, MessageSquare, Zap } from "lucide-react";
+import { 
+  Bot, 
+  Palette, 
+  Shield, 
+  Lock, 
+  Newspaper, 
+  MapPin, 
+  Settings, 
+  Users, 
+  CheckCircle, 
+  Search, 
+  MessageSquare, 
+  Zap,
+  Circle,
+  LayoutDashboard,
+  Music2,
+  User
+} from "lucide-react";
 
 function Home() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -16,80 +34,267 @@ function Home() {
 
   if (user) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-muted">
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex justify-between items-center mb-8">
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
-              TheCueRoom
-            </h1>
-            <div className="flex gap-4">
-              <Button asChild>
-                <Link href="/feed" data-testid="link-feed">
-                  Feed
-                </Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href={`/profile/${(user as any)?.user?.handle}`} data-testid="link-profile">
-                  Profile
-                </Link>
-              </Button>
+      <div className="min-h-screen bg-gray-900 flex">
+        {/* Sidebar */}
+        <aside className="w-56 bg-gray-950 border-r border-gray-800 h-screen flex flex-col">
+          {/* Logo */}
+          <div className="p-4 border-b border-gray-800">
+            <div className="flex items-center gap-2">
+              <Circle className="w-5 h-5 text-lime-400" />
+              <span className="text-white font-medium">TheCueRoom</span>
             </div>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle>Community Feed</CardTitle>
-                <CardDescription>See what's happening in the underground music scene</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild className="w-full" data-testid="button-explore-feed">
-                  <Link href="/feed">Explore Feed</Link>
-                </Button>
-              </CardContent>
-            </Card>
+          {/* Navigation */}
+          <nav className="flex-1 p-4">
+            <ul className="space-y-1">
+              <li>
+                <Link href="/" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm bg-lime-400 text-black font-medium">
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/creative" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <Palette className="w-4 h-4" />
+                  Cover Art
+                </Link>
+              </li>
+              <li>
+                <Link href="/memes" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <MessageSquare className="w-4 h-4" />
+                  Memes
+                </Link>
+              </li>
+              <li>
+                <Link href="/feed" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <Newspaper className="w-4 h-4" />
+                  News
+                </Link>
+              </li>
+              <li>
+                <Link href="/gigs" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <MapPin className="w-4 h-4" />
+                  Gigs
+                </Link>
+              </li>
+              <li>
+                <Link href="/playlists" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <Music2 className="w-4 h-4" />
+                  Genres
+                </Link>
+              </li>
+              <li>
+                <Link href="/settings" className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-300 hover:text-white hover:bg-gray-800">
+                  <Settings className="w-4 h-4" />
+                  Settings
+                </Link>
+              </li>
+            </ul>
+          </nav>
 
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle>Gig Radar</CardTitle>
-                <CardDescription>Discover upcoming underground gigs in Bangalore</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild className="w-full" data-testid="button-find-gigs">
-                  <Link href="/gigs">Find Gigs</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle>Weekly Playlists</CardTitle>
-                <CardDescription>Curated underground music collections</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild className="w-full" data-testid="button-view-playlists">
-                  <Link href="/playlists">View Playlists</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <CardTitle>Meme Generator</CardTitle>
-                <CardDescription>Create AI-powered underground music memes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild className="w-full" data-testid="button-create-memes">
-                  <Link href="/creative">Create Memes</Link>
-                </Button>
-              </CardContent>
-            </Card>
+          {/* Bottom Status */}
+          <div className="p-4 border-t border-gray-800">
+            <div className="text-xs text-gray-500">
+              Invite-only access active
+            </div>
           </div>
+        </aside>
+        
+        <div className="flex-1 flex flex-col">
+          {/* Header */}
+          <header className="bg-gray-950 border-b border-gray-800 px-6 py-4">
+            <div className="flex items-center justify-between">
+              {/* Search Bar */}
+              <div className="flex-1 max-w-md">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <input
+                    type="text"
+                    placeholder="Search artists, tracks, labels"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-md pl-10 pr-4 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              {/* Right side - Tools and User */}
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-400 hover:text-white hover:bg-gray-800"
+                >
+                  <Settings className="w-4 h-4 mr-2" />
+                  Tools
+                </Button>
+                
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
+                    <User className="w-4 h-4 text-white" />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-lime-400 text-black border-lime-400 hover:bg-lime-500 hover:border-lime-500"
+                    data-testid="button-sign-out"
+                  >
+                    Sign out
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </header>
+          
+          <main className="flex-1 p-6">
+            <div className="max-w-6xl">
+              {/* Welcome Section */}
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h1 className="text-2xl font-bold text-white mb-2">Welcome back</h1>
+                    <p className="text-gray-400">Your feed is tuned to your preferences. Explore sections or upload new content.</p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="bg-purple-900 text-purple-300 px-2 py-1 rounded">Private beta</span>
+                  </div>
+                </div>
+
+                {/* Category Filters */}
+                <div className="flex gap-2 mb-6">
+                  <Button size="sm" className="bg-lime-400 text-black hover:bg-lime-500">All</Button>
+                  <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800">Techno</Button>
+                  <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800">House</Button>
+                  <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800">Minimal</Button>
+                  <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-800">Deep</Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                {/* Cover Art Section */}
+                <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Palette className="w-5 h-5 text-lime-400" />
+                    <h3 className="text-white font-medium">Cover Art</h3>
+                  </div>
+                  <p className="text-gray-400 text-sm mb-4">Generate striking visuals</p>
+                  <Button asChild className="bg-lime-400 text-black hover:bg-lime-500 w-full" data-testid="button-cover-art">
+                    <Link href="/creative">
+                      <Palette className="w-4 h-4 mr-2" />
+                      Open
+                    </Link>
+                  </Button>
+                  <div className="mt-2 text-xs text-gray-500">View</div>
+                </div>
+
+                {/* Memes Section */}
+                <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                  <div className="flex items-center gap-2 mb-3">
+                    <MessageSquare className="w-5 h-5 text-lime-400" />
+                    <h3 className="text-white font-medium">Memes</h3>
+                  </div>
+                  <p className="text-gray-400 text-sm mb-4">Spark the community</p>
+                  <Button className="bg-lime-400 text-black hover:bg-lime-500 w-full" data-testid="button-memes">
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    Create
+                  </Button>
+                  <div className="mt-2 text-xs text-gray-500">Explore</div>
+                </div>
+
+                {/* News Section */}
+                <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Newspaper className="w-5 h-5 text-lime-400" />
+                    <h3 className="text-white font-medium">News</h3>
+                  </div>
+                  <p className="text-gray-400 text-sm mb-4">Curated underground updates</p>
+                  <Button asChild className="bg-lime-400 text-black hover:bg-lime-500 w-full" data-testid="button-news">
+                    <Link href="/feed">
+                      <Newspaper className="w-4 h-4 mr-2" />
+                      Read
+                    </Link>
+                  </Button>
+                  <div className="mt-2 text-xs text-gray-500">Sources</div>
+                </div>
+              </div>
+
+              {/* Gigs Section */}
+              <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-white font-medium">Gigs</h3>
+                  <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-700">
+                    Add gig
+                  </Button>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-gray-900 rounded border border-gray-700">
+                    <div>
+                      <div className="text-white font-medium">Basement 23 • Berlin</div>
+                      <div className="text-gray-400 text-sm">Fri 02:00 - Industrial Techno</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                      <span className="text-green-400 text-xs">Confirmed</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 bg-gray-900 rounded border border-gray-700">
+                    <div>
+                      <div className="text-white font-medium">Warehouse Unit 7 • London</div>
+                      <div className="text-gray-400 text-sm">Sat 03:30 - Raw House</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                      <span className="text-yellow-400 text-xs">Pending</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
         </div>
+
+        {/* News Spotlights Sidebar */}
+        <aside className="w-80 bg-gray-950 border-l border-gray-800 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-white font-medium">News spotlights</h3>
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              Auto-scroll
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="p-4 bg-gray-900 rounded border border-gray-700">
+              <h4 className="text-white text-sm font-medium mb-2">Berghain announces extended Sunday sessions</h4>
+              <div className="text-xs text-gray-500">Resident Advisor • 2h ago</div>
+            </div>
+
+            <div className="p-4 bg-gray-900 rounded border border-gray-700">
+              <h4 className="text-white text-sm font-medium mb-2">Detroit mainstay drops surprise vinyl-only EP</h4>
+              <div className="text-xs text-gray-500">XLRBR • 4h ago</div>
+            </div>
+
+            <div className="p-4 bg-gray-900 rounded border border-gray-700">
+              <h4 className="text-white text-sm font-medium mb-2">Paris warehouse collective unveils fall lineup</h4>
+              <div className="text-xs text-gray-500">Mixmag • 8h ago</div>
+            </div>
+
+            <div className="p-4 bg-gray-900 rounded border border-gray-700">
+              <h4 className="text-white text-sm font-medium mb-2">Modular synth label releases free sample pack</h4>
+              <div className="text-xs text-gray-500">CDM • 1d ago</div>
+            </div>
+
+            <div className="p-4 bg-gray-900 rounded border border-gray-700">
+              <h4 className="text-white text-sm font-medium mb-2">Underground stream hits 1M concurrent listeners</h4>
+              <div className="text-xs text-gray-500">Boiler Room • 1d ago</div>
+            </div>
+          </div>
+        </aside>
       </div>
     );
   }
 
+  // Landing page for non-authenticated users remains the same
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Header */}

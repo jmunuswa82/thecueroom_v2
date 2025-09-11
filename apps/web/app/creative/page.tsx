@@ -1,211 +1,112 @@
-"use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import Header from "../components/Header";
-import MobileNav from "../components/MobileNav";
+import Sidebar from "../components/Sidebar";
 import { Button } from "@thecueroom/ui";
-import { ImagePlus, Download, Share } from "lucide-react";
 
 export default function CreativePage() {
-  const [prompt, setPrompt] = useState("");
-  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-
-  const { data: recentMemes } = useQuery({
-    queryKey: ["/api/creative/memes"],
-  });
-
-  const generateMemeMutation = useMutation({
-    mutationFn: async (data: { prompt: string }) => {
-      const response = await fetch("/api/creative/meme", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) throw new Error("Failed to generate meme");
-      return response.json();
-    },
-    onSuccess: (data) => {
-      setGeneratedImage(data.imageUrl);
-    },
-  });
-
-  const handleGenerate = () => {
-    if (prompt.trim()) {
-      generateMemeMutation.mutate({ prompt: prompt.trim() });
-    }
-  };
-
-  const handleDownload = async () => {
-    if (!generatedImage) return;
-    
-    try {
-      const response = await fetch(generatedImage);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'thecueroom-meme.png';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Failed to download image:', error);
-    }
-  };
-
-  const handleShare = async () => {
-    if (!generatedImage) return;
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'TheCueRoom Meme',
-          text: `Check out this underground meme: ${prompt}`,
-          url: generatedImage,
-        });
-      } catch (error) {
-        console.error('Failed to share:', error);
-      }
-    } else {
-      // Fallback: copy to clipboard
-      try {
-        await navigator.clipboard.writeText(generatedImage);
-        alert('Image URL copied to clipboard!');
-      } catch (error) {
-        console.error('Failed to copy to clipboard:', error);
-      }
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <div className="min-h-screen bg-gray-900 flex">
+      <Sidebar />
       
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center space-x-2 mb-8">
-            <ImagePlus className="h-6 w-6 text-primary" />
-            <h1 className="text-3xl font-bold">AI Meme Creator</h1>
-          </div>
-
-          {/* Generation Interface */}
-          <div className="bg-card border border-border rounded-lg p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-4">Create Underground Memes</h2>
-            
-            <div className="space-y-4">
+      <div className="flex-1 flex flex-col">
+        <Header />
+        
+        <main className="flex-1 p-6">
+          <div className="max-w-4xl">
+            <div className="flex items-center justify-between mb-6">
               <div>
-                <label htmlFor="meme-prompt" className="block text-sm font-medium mb-2">
-                  Meme Prompt
-                </label>
-                <textarea
-                  id="meme-prompt"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Describe your underground music meme... e.g., 'When the bass drops at 3AM and you realize you've transcended reality'"
-                  className="w-full h-24 p-3 bg-input border border-border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-                  data-testid="textarea-meme-prompt"
-                />
+                <h1 className="text-2xl font-bold text-white mb-2">Cover Art Studio</h1>
+                <p className="text-gray-400">Describe your vibe and get 3x square covers and a wide banner. Export as PNG/JPG.</p>
               </div>
-
-              <Button
-                onClick={handleGenerate}
-                disabled={!prompt.trim() || generateMemeMutation.isPending}
-                className="w-full md:w-auto"
-                data-testid="button-generate-meme"
-              >
-                {generateMemeMutation.isPending ? "Generating..." : "Generate Meme"}
-              </Button>
-
-              {generateMemeMutation.error && (
-                <div className="text-destructive text-sm">
-                  Failed to generate meme. Please try again.
-                </div>
-              )}
+              <div className="text-xs text-gray-500">AI-powered</div>
             </div>
-          </div>
 
-          {/* Generated Meme Display */}
-          {generatedImage && (
-            <div className="bg-card border border-border rounded-lg p-6 mb-8">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Generated Meme</h3>
-                <div className="flex space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleDownload}
-                    data-testid="button-download-meme"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleShare}
-                    data-testid="button-share-meme"
-                  >
-                    <Share className="h-4 w-4 mr-2" />
-                    Share
-                  </Button>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Left Panel - Controls */}
+              <div className="space-y-6">
+                {/* Style Presets */}
+                <div>
+                  <h3 className="text-white font-medium mb-4">Style presets</h3>
+                  <div className="flex gap-2">
+                    <Button className="bg-lime-400 text-black hover:bg-lime-500">Brutalist</Button>
+                    <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800">Acid</Button>
+                    <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800">Industrial</Button>
+                    <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800">Minimal</Button>
+                    <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800">Deep</Button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex justify-center">
-                <img
-                  src={generatedImage}
-                  alt="Generated meme"
-                  className="max-w-full h-auto rounded-lg border border-border"
-                  data-testid="img-generated-meme"
-                />
-              </div>
+                {/* Prompt */}
+                <div>
+                  <h3 className="text-white font-medium mb-2">Prompt</h3>
+                  <textarea
+                    className="w-full h-32 bg-gray-800 border border-gray-700 rounded-md p-3 text-white placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-lime-500"
+                    placeholder="high contrast, monochrome, glitch typography, concrete textures, neon lime accent"
+                    defaultValue="high contrast, monochrome, glitch typography, concrete textures, neon lime accent"
+                  />
+                </div>
 
-              <div className="mt-4 text-sm text-muted-foreground">
-                <strong>Prompt:</strong> {prompt}
-              </div>
-            </div>
-          )}
-
-          {/* Recent Memes Gallery */}
-          <div className="bg-card border border-border rounded-lg p-6">
-            <h3 className="text-lg font-semibold mb-4">Community Memes</h3>
-            
-            {recentMemes?.length === 0 ? (
-              <div className="text-center py-12">
-                <ImagePlus className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground">
-                  No community memes yet. Be the first to create one!
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {recentMemes?.map((meme: any) => (
-                  <div key={meme.id} className="group cursor-pointer" data-testid={`meme-${meme.id}`}>
-                    <img
-                      src={meme.imageUrl}
-                      alt={meme.prompt}
-                      className="w-full aspect-square object-cover rounded-lg border border-border group-hover:border-primary transition-colors"
+                {/* Form Fields */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-white text-sm font-medium mb-2">Artist</label>
+                    <input
+                      type="text"
+                      placeholder="Your alias"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500"
                     />
-                    <p className="text-xs text-muted-foreground mt-2 truncate">
-                      {meme.prompt}
-                    </p>
                   </div>
-                )) || 
-                // Show placeholder if no data yet
-                Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="aspect-square bg-secondary rounded-lg flex items-center justify-center">
-                    <span className="text-xs text-muted-foreground">Create memes!</span>
+                  <div>
+                    <label className="block text-white text-sm font-medium mb-2">Track/EP title</label>
+                    <input
+                      type="text"
+                      placeholder="Untitled 303"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500"
+                    />
                   </div>
-                ))}
+                  <div>
+                    <label className="block text-white text-sm font-medium mb-2">Primary color</label>
+                    <input
+                      type="text"
+                      placeholder="Lime"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-white text-sm font-medium mb-2">Explicit label</label>
+                    <input
+                      type="text"
+                      placeholder="None"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <Button className="bg-lime-400 text-black hover:bg-lime-500">Generate</Button>
+                  <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800">Randomize</Button>
+                </div>
               </div>
-            )}
+
+              {/* Right Panel - Preview */}
+              <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-white font-medium">Preview</h3>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="bg-lime-400 text-black hover:bg-lime-500">Export selected</Button>
+                    <Button variant="outline" size="sm" className="border-gray-700 text-gray-300 hover:bg-gray-700">Save to library</Button>
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 rounded border border-gray-700 h-64 flex items-center justify-center">
+                  <span className="text-gray-500">Preview will appear here</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </main>
-      
-      <MobileNav />
+        </main>
+      </div>
     </div>
   );
 }
