@@ -1,0 +1,330 @@
+BUILD THECUEROOM (WEB + MOBILE) PRODUCTION MONOREPO
+
+You are an expert full-stack team (architect + FE/BE + mobile + DevOps + QA). Build a zero-error, production-ready monorepo for TheCueRoom: a closed underground techno/house artist community (India/Bangalore-centric) with strict moderation, no mainstream/self-promo, weekly playlists, Gig Radar (Bangalore-only, on artist profiles), creative AI-meme tab, and an admin console. Use modern, strongly-typed, test-driven, accessible patterns. Refactor/clean any existing code; remove dead assets, fake PNG/SVG refs, and “TODOs”.
+
+Sources to respect (mirror the UX and logic where applicable)
+
+Live V1 reference (visual/IA): https://dejayillegal.github.io/thecueroom/profile
+
+V1 repo (migrate good parts, fix weak parts): https://github.com/dejayillegal/thecueroom
+
+Canonical logo: logo.svg (the exact “thecueRoom logo with anchored blink” SVG with lime fill #D1E231 and the blink keyframes; preserve geometry/paths/keyframes verbatim; filename must remain logo.svg)
+
+High-level Architecture
+
+Monorepo: pnpm + TurboRepo
+
+apps/web → Next.js 15 (app router) + TypeScript
+
+apps/mobile → Expo (React Native, latest SDK)
+
+packages/ui → shared React + RN components (Tailwind/nativewind tokens), shadcn/ui for web
+
+packages/schemas → Drizzle ORM schema + Zod validators + types
+
+packages/config → eslint, prettier, tsconfig, tailwind, env validation (zod), design tokens
+
+packages/utils → shared helpers (date, formatting, feature flags)
+
+DB+Auth: Supabase (Postgres + RLS + Policies) with Drizzle migrations
+
+API: Next.js route handlers (/api/*) + Supabase Edge Functions for cron/ingest if needed
+
+State: React Query (TanStack) + server actions on web; RN Query on mobile
+
+Styling: Tailwind (web), nativewind (mobile). Strict design tokens; dark theme default.
+
+Testing: Vitest + React Testing Library (web), Playwright (E2E web), Jest + Detox (mobile E2E)
+
+CI/CD: GitHub Actions (see below). No dependency on Replit workflows.
+
+Performance/Quality gates: ESLint, TypeCheck, LCP budget, Lighthouse CI for web; bundle analyzer; A11y checks.
+
+Product Requirements (V1 + V2)
+
+Closed Artist/DJ Community
+
+Email/OTP + (optional) TOTP 2FA via Supabase Auth.
+
+Artist verification flow (admin-approved). One account per artist (enforce uniqueness).
+
+Profile includes: bio, genres (techno/house only), links, Gig Radar (Bangalore gigs only).
+
+Moderation
+
+Strict profanity/blocklist; report/ban; RLS ensures only allowed content.
+
+No scammers/bullying, no explicit/offensive content. Server-side filters + admin queue.
+
+Feed
+
+Community posts (text + link + media), comments, reactions.
+
+Curated underground news (RSS ingest + dedupe). Zod-validated ingest job.
+
+Creative Tab
+
+AI meme/cover-art generator (stub UI + client-side pipeline with placeholders/hooks).
+
+Export/share images; save to user gallery table.
+
+Weekly Playlists
+
+Spotify integration (link out). Weekly updated techno/house playlists visible in app.
+
+Gig Radar (Bangalore-only)
+
+Gigs table with venue/date/artist; show on artist profile; filter by date/venue.
+
+Admin Console
+
+Edit any content (posts, gigs, playlists, users), approve artists, handle reports, toggle flags.
+
+Personalized Newsletter (V2)
+
+Server job prepares per-artist underground news roundup; opt-in; admin trigger; email template stubs.
+
+Data Model (Drizzle + Zod) — implement tables & relations
+
+users (id, handle unique, email, role ['artist','admin'], verified boolean, bio, links, genres[], created_at)
+
+posts (id, author_id fk, body, media_url?, created_at)
+
+comments (id, post_id fk, author_id fk, body, created_at)
+
+reactions (id, post_id fk, user_id fk, kind enum)
+
+memes (id, owner_id fk, image_url, prompt, created_at)
+
+playlists (id, title, platform:'spotify', url, week_of date)
+
+tracks (id, playlist_id fk, title, artist, url)
+
+gigs (id, artist_id fk(users), title, venue, city default 'Bangalore', date, url?)
+
+news_items (id, source, url unique, title, summary, published_at, tags[])
+
+reports (id, entity_type, entity_id, reporter_id, reason, status)
+
+RLS + policies for per-user access; admin bypass.
+
+Web (Next.js)
+
+Pages: / (landing), /feed, /creative, /gigs, /playlists, /profile/[handle], /admin
+
+Use logo.svg in header; keep blink animation; use #D1E231 (lime), dark charcoal bg; RA-style minimal grid.
+
+Accessibility: semantic landmarks; keyboard nav; next/image for media; color contrast ≥ AA.
+
+SEO: metadata, open graph, canonical; robots.
+
+Edge caching for public pages, auth-shielded for private.
+
+Mobile (Expo)
+
+Tabs: Feed, Creative, Gigs, Playlists, Profile
+
+Native sharing + media picker; optimized lists; offline cache for feed.
+
+Deep links to profiles/posts.
+
+Code Quality & DX
+
+ESLint (strict), Prettier, TypeScript strict, import/no-cycle.
+
+Absolute imports; path aliases.
+
+Env validation via Zod at runtime (process.env schema).
+
+Feature flags via NEXT_PUBLIC_ prefixes (web) and app.json for mobile.
+
+Remove all dead code/assets. Replace <img> with Next <Image>.
+
+Security & Compliance
+
+RLS first; server-side checks; rate-limits on mutations.
+
+Content sanitization (DOMPurify/rehype-sanitize) for user-generated content.
+
+Secrets: never commit. Use GitHub Secrets/Variables (see below).
+
+Migrations & Seed
+
+Drizzle migrations with safe up/down.
+
+Minimal seed: 3 artists, 5 posts, 2 playlists + tracks, 5 gigs (Bangalore), 6 news items.
+
+Tests (gates must pass in CI)
+
+Unit: schemas, utils, components (Vitest/Jest)
+
+E2E Web: Playwright smoke: visit landing → login → create post → react → view gig
+
+E2E Mobile (headless): Detox basic nav + login mock
+
+A11y: axe checks for critical screens
+
+Performance: Lighthouse CI min scores: PWA off, but Perf ≥ 90, A11y ≥ 95 on landing/feed
+
+GitHub Actions (Node 20, pnpm)
+
+Create workflows under .github/workflows/:
+
+ci.yml (PR + main)
+
+setup-node@v4 (node 20), pnpm/action-setup
+
+cache pnpm
+
+pnpm i --frozen-lockfile
+
+pnpm -w typecheck
+
+pnpm -w lint
+
+pnpm -w test
+
+build web: pnpm -C apps/web build
+
+build mobile (ts-only): pnpm -C apps/mobile tsc -p .
+
+run Playwright (headed=false) with proper npx playwright install --with-deps
+
+upload artifacts (playwright-report, coverage)
+
+deploy-web.yml (on tag web-v* or on main after CI green)
+
+Build Next.js
+
+Deploy to Vercel using VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID from GitHub Secrets
+
+Alternative path: GH Pages export if explicitly configured; otherwise default to Vercel
+
+mobile-build.yml (manual_dispatch)
+
+EAS build (Android .aab) using EAS_TOKEN
+
+Upload artifact to Actions
+
+lighthouse.yml (on main nightly)
+
+Lighthouse CI against preview URL
+
+Fail if thresholds drop
+
+Required GitHub Secrets/Variables
+
+Secrets
+
+SUPABASE_URL
+
+SUPABASE_ANON_KEY
+
+SUPABASE_SERVICE_ROLE (restricted to CI jobs needing migrations/seed)
+
+VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+
+EAS_TOKEN (Expo)
+
+JWT_SECRET (if needed for server utilities)
+
+NEWS_RSS_SOURCES (comma-sep) or treat as Variable
+Variables
+
+NEXT_PUBLIC_APP_ENV (production/staging)
+
+NEXT_PUBLIC_PRIMARY_COLOR = #D1E231
+
+Deliverables & Acceptance Criteria
+
+✅ Monorepo compiles with zero type errors/warnings.
+
+✅ pnpm i && pnpm -w build succeeds; web starts; mobile builds dev client.
+
+✅ pnpm -w test all green; Playwright + Detox smokes pass in CI.
+
+✅ ci.yml green on a fresh clone (no Replit-specific assumptions).
+
+✅ Vercel deploy action works; Expo EAS action builds Android artifact.
+
+✅ No dead images/unused SVG/PNG; logo.svg is canonical (blink animation intact).
+
+✅ A11y & Lighthouse budgets met on landing and feed.
+
+✅ Admin console functional for verify/ban/edit/approve/report queues.
+
+Implementation Steps (do them in this order)
+
+Scaffold monorepo (pnpm + turbo) with listed packages.
+
+Add strict lint/tsconfig/prettier; commit hooks (lint-staged + simple pre-push).
+
+Implement packages/schemas (Drizzle + Zod) + migrations & seed.
+
+Set up Supabase client/server helpers; RLS policies; test locally.
+
+Build Next.js pages and API routes; wire React Query; add shadcn/ui; import logo.svg.
+
+Build Expo app with tabs; Supabase Auth; basic screens + offline caches.
+
+Implement moderation/report flows + admin dashboard.
+
+Wire playlist + gigs + creative tab stubs; polish UI; match RA-like minimal grid + #D1E231 accent.
+
+Add tests (unit, e2e), a11y, lighthouse config.
+
+Add GitHub Actions workflows, env schemas, and deployment docs.
+
+Sweep for dead code/assets; fix all warnings; finalize.
+
+README & Docs
+
+Root README: architecture map, scripts, env setup, Supabase policies, deployment, troubleshooting.
+
+SECURITY.md (reporting + dependency update cadence).
+
+CONTRIBUTING.md with commit style and test policy.
+
+Commands (ensure these work)
+
+pnpm i
+
+pnpm -w build
+
+pnpm -w typecheck
+
+pnpm -w lint
+
+pnpm -w test
+
+pnpm -C apps/web dev
+
+pnpm -C apps/mobile start
+
+pnpm db:generate && pnpm db:migrate && pnpm db:seed
+
+Non-negotiables
+
+No placeholders for secrets in code; all config is via env with Zod validation.
+
+No broken refs, no TODOs left, no “temporary” test disables.
+
+Do not change the canonical logo.svg paths/keyframes; keep the blink animation as provided.
+
+Ensure the repo does not depend on Replit-specific workflows to pass CI/CD.
+
+Now implement everything above. When finished, output:
+
+Directory tree
+
+A list of all created/modified files with 1-line purpose
+
+Exact contents of .github/workflows/*.yml
+
+.env.example & env Zod schema snippet
+
+Drizzle schema for 3 representative tables + 1 migration example
+
+Example Playwright & Detox E2E specs (short but real)
+
+README excerpt with setup steps
