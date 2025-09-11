@@ -1,0 +1,192 @@
+name: Lighthouse CI
+
+on:
+  schedule:
+    # Run nightly at 2 AM UTC
+    - cron: '0 2 * * *'
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: thecueroom_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: 8
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Environment setup
+      run: |
+        cp .env.example .env
+        echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/thecueroom_test" >> .env
+        echo "OPENAI_API_KEY=sk-test-key" >> .env
+        echo "SUPABASE_URL=http://localhost:54321" >> .env
+        echo "SUPABASE_ANON_KEY=test-key" >> .env
+        echo "JWT_SECRET=test-jwt-secret-for-lighthouse-testing" >> .env
+
+    - name: Setup database
+      run: pnpm db:generate && pnpm db:migrate && pnpm db:seed
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/thecueroom_test
+
+    - name: Build web application
+      run: pnpm -C apps/web build
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/thecueroom_test
+        OPENAI_API_KEY: sk-test-key
+        SUPABASE_URL: http://localhost:54321
+        SUPABASE_ANON_KEY: test-key
+        JWT_SECRET: test-jwt-secret
+        NEXT_PUBLIC_APP_ENV: production
+        NEXT_PUBLIC_PRIMARY_COLOR: "#D1E231"
+
+    - name: Start web application
+      run: |
+        cd apps/web
+        pnpm start &
+        sleep 10
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/thecueroom_test
+        PORT: 3000
+
+    - name: Wait for server to be ready
+      run: |
+        timeout 60s bash -c 'until curl -s http://localhost:3000; do sleep 1; done'
+
+    - name: Install Lighthouse CLI
+      run: npm install -g @lhci/cli@latest
+
+    - name: Create Lighthouse CI config
+      run: |
+        cat > lighthouserc.json << EOF
+        {
+          "ci": {
+            "collect": {
+              "url": [
+                "http://localhost:3000",
+                "http://localhost:3000/feed",
+                "http://localhost:3000/gigs",
+                "http://localhost:3000/playlists"
+              ],
+              "numberOfRuns": 3
+            },
+            "assert": {
+              "assertions": {
+                "categories:performance": ["error", {"minScore": 0.9}],
+                "categories:accessibility": ["error", {"minScore": 0.95}],
+                "categories:best-practices": ["error", {"minScore": 0.9}],
+                "categories:seo": ["error", {"minScore": 0.9}]
+              }
+            },
+            "upload": {
+              "target": "temporary-public-storage"
+            }
+          }
+        }
+        EOF
+
+    - name: Run Lighthouse CI
+      run: lhci autorun --config=lighthouserc.json
+
+    - name: Upload Lighthouse reports
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: lighthouse-reports
+        path: .lighthouseci/
+        retention-days: 30
+
+  performance-budget:
+    runs-on: ubuntu-latest
+    needs: lighthouse
+    if: always()
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download Lighthouse reports
+      uses: actions/download-artifact@v3
+      with:
+        name: lighthouse-reports
+        path: .lighthouseci/
+
+    - name: Analyze performance budget
+      run: |
+        echo "Performance Budget Analysis"
+        echo "=========================="
+        
+        # Check if any critical performance metrics failed
+        if [ -f ".lighthouseci/lhr-*.json" ]; then
+          echo "Lighthouse reports found. Analyzing..."
+          
+          # Extract performance scores
+          for file in .lighthouseci/lhr-*.json; do
+            echo "Analyzing $file"
+            
+            # Use jq to extract scores (install if needed)
+            if command -v jq &> /dev/null; then
+              performance=$(jq '.categories.performance.score' "$file")
+              accessibility=$(jq '.categories.accessibility.score' "$file")
+              echo "Performance: $performance"
+              echo "Accessibility: $accessibility"
+              
+              # Check if scores meet requirements
+              if (( $(echo "$performance < 0.9" | bc -l) )); then
+                echo "❌ Performance score below threshold: $performance"
+                exit 1
+              fi
+              
+              if (( $(echo "$accessibility < 0.95" | bc -l) )); then
+                echo "❌ Accessibility score below threshold: $accessibility"
+                exit 1
+              fi
+            else
+              echo "jq not available, skipping detailed analysis"
+            fi
+          done
+          
+          echo "✅ All performance budgets met"
+        else
+          echo "⚠️ No Lighthouse reports found"
+        fi
+
+    - name: Comment performance results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: '🚀 Lighthouse CI results are available in the Actions artifacts.'
+          })

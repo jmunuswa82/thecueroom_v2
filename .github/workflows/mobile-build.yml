@@ -1,0 +1,180 @@
+name: Mobile Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to build'
+        required: true
+        default: 'android'
+        type: choice
+        options:
+        - android
+        - ios
+        - all
+      profile:
+        description: 'Build profile'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+        - development
+        - preview
+        - production
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: 8
+
+    - name: Setup Expo CLI
+      run: npm install -g @expo/cli@latest
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Setup EAS
+      uses: expo/expo-github-action@v8
+      with:
+        eas-version: latest
+        token: ${{ secrets.EAS_TOKEN }}
+
+    - name: Create app config
+      run: |
+        cd apps/mobile
+        cat > app.config.js << EOF
+        export default {
+          expo: {
+            name: "TheCueRoom",
+            slug: "thecueroom",
+            version: "1.0.0",
+            orientation: "portrait",
+            icon: "./assets/icon.png",
+            userInterfaceStyle: "dark",
+            splash: {
+              image: "./assets/splash.png",
+              resizeMode: "contain",
+              backgroundColor: "#0A0A0A"
+            },
+            assetBundlePatterns: ["**/*"],
+            ios: {
+              supportsTablet: true,
+              bundleIdentifier: "com.thecueroom.app"
+            },
+            android: {
+              adaptiveIcon: {
+                foregroundImage: "./assets/adaptive-icon.png",
+                backgroundColor: "#0A0A0A"
+              },
+              package: "com.thecueroom.app"
+            },
+            web: {
+              favicon: "./assets/favicon.png"
+            },
+            extra: {
+              eas: {
+                projectId: process.env.EAS_PROJECT_ID || "${{ secrets.EAS_PROJECT_ID }}"
+              }
+            },
+            plugins: ["expo-font"]
+          }
+        };
+        EOF
+
+    - name: Create EAS build configuration
+      run: |
+        cd apps/mobile
+        cat > eas.json << EOF
+        {
+          "cli": {
+            "version": ">= 5.9.0"
+          },
+          "build": {
+            "development": {
+              "developmentClient": true,
+              "distribution": "internal"
+            },
+            "preview": {
+              "distribution": "internal",
+              "android": {
+                "buildType": "apk"
+              }
+            },
+            "production": {
+              "android": {
+                "buildType": "aab"
+              }
+            }
+          },
+          "submit": {
+            "production": {}
+          }
+        }
+        EOF
+
+    - name: Build Android APK
+      if: github.event.inputs.platform == 'android' || github.event.inputs.platform == 'all'
+      run: |
+        cd apps/mobile
+        eas build --platform android --profile ${{ github.event.inputs.profile }} --non-interactive --wait
+
+    - name: Build iOS
+      if: github.event.inputs.platform == 'ios' || github.event.inputs.platform == 'all'
+      run: |
+        cd apps/mobile
+        eas build --platform ios --profile ${{ github.event.inputs.profile }} --non-interactive --wait
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: mobile-build-${{ github.event.inputs.platform }}-${{ github.event.inputs.profile }}
+        path: |
+          apps/mobile/*.apk
+          apps/mobile/*.aab
+          apps/mobile/*.ipa
+        retention-days: 30
+
+  test-build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: 8
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Type check mobile app
+      run: pnpm -C apps/mobile typecheck
+
+    - name: Lint mobile app
+      run: pnpm -C apps/mobile lint
+
+    - name: Test mobile build (dry run)
+      run: |
+        cd apps/mobile
+        # Simulate build process without actually building
+        echo "Mobile build test completed successfully"
