@@ -1,10 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
+import { LoginModal } from "@/components/LoginModal";
 import { Bot, Palette, Shield, Lock, Newspaper, MapPin, Settings, Users, CheckCircle, Search, MessageSquare, Zap } from "lucide-react";
 
 function Home() {
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
   const { data: user } = useQuery({
     queryKey: ['/api/auth/me'],
     retry: false,
@@ -31,7 +35,7 @@ function Home() {
               </Button>
             </div>
           </div>
-          
+
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Card className="hover:shadow-lg transition-shadow">
               <CardHeader>
@@ -44,7 +48,7 @@ function Home() {
                 </Button>
               </CardContent>
             </Card>
-            
+
             <Card className="hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>Gig Radar</CardTitle>
@@ -56,7 +60,7 @@ function Home() {
                 </Button>
               </CardContent>
             </Card>
-            
+
             <Card className="hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>Weekly Playlists</CardTitle>
@@ -68,7 +72,7 @@ function Home() {
                 </Button>
               </CardContent>
             </Card>
-            
+
             <Card className="hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>Meme Generator</CardTitle>
@@ -97,12 +101,13 @@ function Home() {
             </div>
             <span className="text-xl font-semibold">theCueRoom</span>
           </div>
-          <Button 
-            asChild 
+          <Button
+            asChild
             className="bg-[#D1E231] text-black hover:bg-[#B8C727] font-medium"
             data-testid="button-login-signup"
+            onClick={() => setIsLoginModalOpen(true)}
           >
-            <Link href="/login">Login / Sign Up</Link>
+            <Link href="#">Login / Sign Up</Link>
           </Button>
         </div>
       </header>
@@ -123,17 +128,17 @@ function Home() {
             Where music meets machine, and the underground stays pure.
           </p>
           <div className="flex gap-4">
-            <Button 
-              asChild 
-              size="lg" 
+            <Button
+              asChild
+              size="lg"
               className="bg-[#D1E231] text-black hover:bg-[#B8C727] font-medium px-8"
               data-testid="button-join-community"
             >
               <Link href="/register">Join the Community</Link>
             </Button>
-            <Button 
-              variant="outline" 
-              size="lg" 
+            <Button
+              variant="outline"
+              size="lg"
               className="border-gray-600 text-white hover:bg-gray-800 px-8"
               data-testid="button-learn-more"
             >
@@ -237,27 +242,27 @@ function Home() {
             <div className="w-2 h-2 bg-[#D1E231] rounded-full mt-2 flex-shrink-0"></div>
             <div>
               <p className="text-gray-300">
-                <span className="text-white font-medium">Kara Nova</span> · 2h — 
+                <span className="text-white font-medium">Kara Nova</span> · 2h —
                 <span className="text-gray-400"> "New set up on SC — jungle rollers recorded live in Mana Rainforest."</span>
               </p>
             </div>
           </div>
-          
+
           <div className="flex gap-3 p-4 bg-gray-900 rounded-lg border border-gray-800" data-testid="post-ryan">
             <div className="w-2 h-2 bg-[#D1E231] rounded-full mt-2 flex-shrink-0"></div>
             <div>
               <p className="text-gray-300">
-                <span className="text-white font-medium">Ryan</span> · 4h — 
+                <span className="text-white font-medium">Ryan</span> · 4h —
                 <span className="text-gray-400"> "Looking for a lighting tech for Saturday's gig — DM me."</span>
               </p>
             </div>
           </div>
-          
+
           <div className="flex gap-3 p-4 bg-gray-900 rounded-lg border border-gray-800" data-testid="post-sol">
             <div className="w-2 h-2 bg-[#D1E231] rounded-full mt-2 flex-shrink-0"></div>
             <div>
               <p className="text-gray-300">
-                <span className="text-white font-medium">Sol</span> · 6h — 
+                <span className="text-white font-medium">Sol</span> · 6h —
                 <span className="text-gray-400"> "Posted a new mix: Deep night drive at 128 BPM."</span>
               </p>
             </div>
@@ -275,21 +280,21 @@ function Home() {
               <p className="text-white font-medium mb-1">Apply or get invited by verified members</p>
             </div>
           </div>
-          
+
           <div className="flex items-start gap-4" data-testid="step-build">
             <div className="w-8 h-8 bg-[#D1E231] text-black rounded-full flex items-center justify-center font-bold">2</div>
             <div>
               <p className="text-white font-medium mb-1">Build your EPK & Stage Plot</p>
             </div>
           </div>
-          
+
           <div className="flex items-start gap-4" data-testid="step-discover">
             <div className="w-8 h-8 bg-[#D1E231] text-black rounded-full flex items-center justify-center font-bold">3</div>
             <div>
               <p className="text-white font-medium mb-1">Post, reply, and discover gigs/collabs</p>
             </div>
           </div>
-          
+
           <div className="flex items-start gap-4" data-testid="step-tune">
             <div className="w-8 h-8 bg-[#D1E231] text-black rounded-full flex items-center justify-center font-bold">4</div>
             <div>
@@ -309,17 +314,17 @@ function Home() {
             Join the community, build your profile, and get seen by the right people.
           </p>
           <div className="flex gap-4 justify-center">
-            <Button 
-              asChild 
-              size="lg" 
+            <Button
+              asChild
+              size="lg"
               className="bg-[#D1E231] text-black hover:bg-[#B8C727] font-medium px-8"
               data-testid="button-join-community-cta"
             >
               <Link href="/register">Join the Community</Link>
             </Button>
-            <Button 
-              variant="outline" 
-              size="lg" 
+            <Button
+              variant="outline"
+              size="lg"
               className="border-gray-600 text-white hover:bg-gray-800 px-8"
               data-testid="button-learn-more-cta"
             >
@@ -343,7 +348,7 @@ function Home() {
               Built for serious techno & house artists.
             </p>
           </div>
-          
+
           <div data-testid="footer-product">
             <h3 className="font-semibold mb-4 text-white">Product</h3>
             <ul className="space-y-2 text-sm text-gray-400">
@@ -352,7 +357,7 @@ function Home() {
               <li><Link href="#" className="hover:text-[#D1E231] transition-colors" data-testid="link-pricing">Pricing</Link></li>
             </ul>
           </div>
-          
+
           <div data-testid="footer-community">
             <h3 className="font-semibold mb-4 text-white">Community</h3>
             <ul className="space-y-2 text-sm text-gray-400">
@@ -361,7 +366,7 @@ function Home() {
               <li><Link href="/playlists" className="hover:text-[#D1E231] transition-colors" data-testid="link-playlists">Playlists</Link></li>
             </ul>
           </div>
-          
+
           <div data-testid="footer-social">
             <h3 className="font-semibold mb-4 text-white">Social</h3>
             <ul className="space-y-2 text-sm text-gray-400">
@@ -371,7 +376,7 @@ function Home() {
             </ul>
           </div>
         </div>
-        
+
         <div className="mt-12 pt-8 border-t border-gray-800">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-sm text-gray-400">
@@ -384,6 +389,8 @@ function Home() {
           </div>
         </div>
       </footer>
+
+      <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
     </div>
   );
 }
