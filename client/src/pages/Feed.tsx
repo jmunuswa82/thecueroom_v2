@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,9 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
 import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 function Feed() {
   const [newPost, setNewPost] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: posts, isLoading: isLoadingPosts } = useQuery({
     queryKey: ['/api/posts'],
@@ -18,6 +22,40 @@ function Feed() {
     queryKey: ['/api/auth/me'],
     retry: false,
   });
+
+  const createPostMutation = useMutation({
+    mutationFn: async (body: string) => {
+      const response = await apiRequest('POST', '/api/posts', { body });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/posts'] });
+      setNewPost("");
+      toast({
+        title: "Post created!",
+        description: "Your post has been shared with the community."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create post",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleCreatePost = () => {
+    if (!newPost.trim()) {
+      toast({
+        title: "Empty post",
+        description: "Please write something before posting",
+        variant: "destructive"
+      });
+      return;
+    }
+    createPostMutation.mutate(newPost.trim());
+  };
 
   if (!currentUser) {
     return (
@@ -61,10 +99,11 @@ function Feed() {
                     </Button>
                   </div>
                   <Button 
-                    disabled={!newPost.trim()}
+                    onClick={handleCreatePost}
+                    disabled={!newPost.trim() || createPostMutation.isPending}
                     data-testid="button-post"
                   >
-                    Post
+                    {createPostMutation.isPending ? "Posting..." : "Post"}
                   </Button>
                 </div>
               </div>
