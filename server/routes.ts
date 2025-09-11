@@ -16,7 +16,7 @@ declare module 'express-session' {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Session configuration
   app.use(session({
-    secret: process.env.SESSION_SECRET || 'default-secret-change-in-production',
+    secret: process.env.SESSION_SECRET || 'fallback-secret-dev-only-change-in-production',
     resave: false,
     saveUninitialized: false,
     cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 } // 24 hours
@@ -62,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set session
       req.session.userId = user.id;
       
-      res.json({ user: { id: user.id, handle: user.handle, email: user.email, role: user.role } });
+      res.json({ user: { id: user.id, handle: user.handle, role: user.role, verified: user.verified } });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Registration failed' });
     }
@@ -87,7 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       req.session.userId = user.id;
-      res.json({ user: { id: user.id, handle: user.handle, email: user.email, role: user.role } });
+      res.json({ user: { id: user.id, handle: user.handle, role: user.role, verified: user.verified } });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Login failed' });
     }
@@ -108,16 +108,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
-      res.json({ user: { id: user.id, handle: user.handle, email: user.email, role: user.role } });
+      res.json({ user: { id: user.id, handle: user.handle, role: user.role, verified: user.verified } });
     } catch (error) {
       res.status(500).json({ error: 'Failed to get user' });
     }
   });
 
   // Posts Routes
-  app.get('/api/posts', async (req, res) => {
+  app.get('/api/posts', requireAuth, async (req, res) => {
     try {
-      const posts = await storage.getPosts();
+      const posts = await storage.getPosts(req.session.userId!);
       res.json(posts);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch posts' });
@@ -138,9 +138,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.get('/api/posts/:id', async (req, res) => {
+  app.get('/api/posts/:id', requireAuth, async (req, res) => {
     try {
-      const post = await storage.getPost(req.params.id);
+      const post = await storage.getPost(req.params.id, req.session.userId!);
       if (!post) {
         return res.status(404).json({ error: 'Post not found' });
       }
@@ -187,16 +187,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post('/api/posts/:postId/reactions', requireAuth, async (req, res) => {
     try {
-      const reactionData = insertReactionSchema.parse({
-        ...req.body,
-        postId: req.params.postId,
-        userId: req.session.userId
-      });
+      const { kind } = z.object({
+        kind: z.enum(['like', 'love', 'fire', 'bass'])
+      }).parse(req.body);
       
-      const reaction = await storage.createReaction(reactionData);
-      res.status(201).json(reaction);
+      const result = await storage.toggleReaction(
+        req.params.postId,
+        req.session.userId!,
+        kind
+      );
+      
+      if (result.created) {
+        res.status(201).json({ 
+          message: 'Reaction added', 
+          reaction: result.reaction,
+          created: true 
+        });
+      } else {
+        res.status(200).json({ 
+          message: 'Reaction removed', 
+          created: false 
+        });
+      }
     } catch (error) {
-      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to create reaction' });
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to toggle reaction' });
     }
   });
 

@@ -4,13 +4,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Heart, MessageCircle, Share2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Heart, MessageCircle, Share2, Send } from "lucide-react";
 import { useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 function Feed() {
   const [newPost, setNewPost] = useState("");
+  const [newComments, setNewComments] = useState<{[postId: string]: string}>({});
+  const [expandedComments, setExpandedComments] = useState<{[postId: string]: boolean}>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -45,6 +48,49 @@ function Feed() {
     }
   });
 
+  const createCommentMutation = useMutation({
+    mutationFn: async ({ postId, body }: { postId: string; body: string }) => {
+      const response = await apiRequest('POST', `/api/posts/${postId}/comments`, { body });
+      return response.json();
+    },
+    onSuccess: (_, { postId }) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/posts'] });
+      setNewComments(prev => ({ ...prev, [postId]: "" }));
+      toast({
+        title: "Comment added!",
+        description: "Your comment has been posted."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to add comment",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const toggleReactionMutation = useMutation({
+    mutationFn: async (postId: string) => {
+      const response = await apiRequest('POST', `/api/posts/${postId}/reactions`, { kind: 'like' });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/posts'] });
+      toast({
+        title: data.created ? "Post liked!" : "Like removed",
+        description: data.created ? "You liked this post." : "You unliked this post."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to react",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleCreatePost = () => {
     if (!newPost.trim()) {
       toast({
@@ -55,6 +101,34 @@ function Feed() {
       return;
     }
     createPostMutation.mutate(newPost.trim());
+  };
+
+  const handleCreateComment = (postId: string) => {
+    const commentText = newComments[postId]?.trim();
+    if (!commentText) {
+      toast({
+        title: "Empty comment",
+        description: "Please write something before commenting",
+        variant: "destructive"
+      });
+      return;
+    }
+    createCommentMutation.mutate({ postId, body: commentText });
+  };
+
+  const toggleComments = (postId: string) => {
+    setExpandedComments(prev => ({
+      ...prev,
+      [postId]: !prev[postId]
+    }));
+  };
+
+  const handleReaction = (postId: string) => {
+    // Prevent multiple requests for the same post
+    if (toggleReactionMutation.isPending) {
+      return;
+    }
+    toggleReactionMutation.mutate(postId);
   };
 
   if (!currentUser) {
@@ -147,11 +221,24 @@ function Feed() {
                     </div>
                   )}
                   <div className="flex items-center gap-6 text-muted-foreground">
-                    <Button variant="ghost" size="sm" className="flex items-center gap-2" data-testid={`button-like-${post.id}`}>
-                      <Heart className="w-4 h-4" />
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className={`flex items-center gap-2 ${(post as any).likedByMe ? 'text-red-500' : ''}`}
+                      onClick={() => handleReaction(post.id)}
+                      disabled={toggleReactionMutation.isPending}
+                      data-testid={`button-like-${post.id}`}
+                    >
+                      <Heart className={`w-4 h-4 ${(post as any).likedByMe ? 'fill-current' : ''}`} />
                       <span>{post.reactions?.length || 0}</span>
                     </Button>
-                    <Button variant="ghost" size="sm" className="flex items-center gap-2" data-testid={`button-comment-${post.id}`}>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="flex items-center gap-2" 
+                      onClick={() => toggleComments(post.id)}
+                      data-testid={`button-comment-${post.id}`}
+                    >
                       <MessageCircle className="w-4 h-4" />
                       <span>{post.comments?.length || 0}</span>
                     </Button>
@@ -160,6 +247,71 @@ function Feed() {
                       <span>Share</span>
                     </Button>
                   </div>
+
+                  {/* Comments Section */}
+                  {expandedComments[post.id] && (
+                    <div className="mt-4 space-y-4">
+                      <Separator />
+                      
+                      {/* Existing Comments */}
+                      {post.comments && post.comments.length > 0 && (
+                        <div className="space-y-3">
+                          {post.comments.map((comment: any) => (
+                            <div key={comment.id} className="flex gap-3">
+                              <Avatar className="w-8 h-8">
+                                <AvatarFallback className="text-xs">
+                                  {comment.author?.handle?.slice(0, 2).toUpperCase() || 'UN'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1">
+                                <div className="bg-muted rounded-lg p-3">
+                                  <p className="font-semibold text-sm">{comment.author?.handle || 'Unknown'}</p>
+                                  <p className="text-sm">{comment.body}</p>
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  {new Date(comment.createdAt).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Comment Creation */}
+                      <div className="flex gap-3">
+                        <Avatar className="w-8 h-8">
+                          <AvatarFallback className="text-xs">
+                            {(currentUser as any)?.user?.handle?.slice(0, 2).toUpperCase() || 'ME'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 flex gap-2">
+                          <Input
+                            placeholder="Write a comment..."
+                            value={newComments[post.id] || ""}
+                            onChange={(e) => setNewComments(prev => ({
+                              ...prev,
+                              [post.id]: e.target.value
+                            }))}
+                            onKeyPress={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleCreateComment(post.id);
+                              }
+                            }}
+                            data-testid={`input-comment-${post.id}`}
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => handleCreateComment(post.id)}
+                            disabled={!newComments[post.id]?.trim() || createCommentMutation.isPending}
+                            data-testid={`button-send-comment-${post.id}`}
+                          >
+                            <Send className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))

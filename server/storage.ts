@@ -1,6 +1,6 @@
 import { users, posts, comments, reactions, memes, playlists, tracks, gigs, newsItems, type User, type InsertUser, type Post, type InsertPost, type Comment, type InsertComment, type Reaction, type InsertReaction, type Meme, type InsertMeme, type Playlist, type InsertPlaylist, type Track, type InsertTrack, type Gig, type InsertGig, type NewsItem, type InsertNewsItem, type Report, type InsertReport } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -13,8 +13,8 @@ export interface IStorage {
   createUser(user: InsertUser & { passwordHash: string }): Promise<User>;
   
   // Post operations
-  getPosts(): Promise<Post[]>;
-  getPost(id: string): Promise<Post | undefined>;
+  getPosts(currentUserId?: string): Promise<Post[]>;
+  getPost(id: string, currentUserId?: string): Promise<Post | undefined>;
   createPost(post: InsertPost): Promise<Post>;
   
   // Comment operations
@@ -24,6 +24,8 @@ export interface IStorage {
   // Reaction operations
   getReactionsByPost(postId: string): Promise<Reaction[]>;
   createReaction(reaction: InsertReaction): Promise<Reaction>;
+  toggleReaction(postId: string, userId: string, kind: string): Promise<{ created: boolean; reaction?: Reaction }>;
+  getUserReaction(postId: string, userId: string, kind: string): Promise<Reaction | undefined>;
   
   // Meme operations
   getMemes(): Promise<Meme[]>;
@@ -72,26 +74,112 @@ export class DatabaseStorage implements IStorage {
   }
   
   // Post operations
-  async getPosts(): Promise<Post[]> {
-    return await db.query.posts.findMany({
+  async getPosts(currentUserId?: string): Promise<Post[]> {
+    const posts = await db.query.posts.findMany({
       with: {
-        author: true,
-        comments: { with: { author: true } },
-        reactions: true
+        author: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true,
+            bio: true,
+            genres: true
+          }
+        },
+        comments: { 
+          with: { 
+            author: {
+              columns: {
+                id: true,
+                handle: true,
+                role: true,
+                verified: true
+              }
+            }
+          } 
+        },
+        reactions: {
+          with: {
+            user: {
+              columns: {
+                id: true,
+                handle: true,
+                role: true
+              }
+            }
+          }
+        }
       },
       orderBy: (posts, { desc }) => [desc(posts.createdAt)]
     });
+
+    // Add likedByMe property if currentUserId is provided
+    if (currentUserId) {
+      return posts.map(post => ({
+        ...post,
+        likedByMe: post.reactions?.some(reaction => 
+          reaction.userId === currentUserId && reaction.kind === 'like'
+        ) || false
+      }));
+    }
+
+    return posts;
   }
   
-  async getPost(id: string): Promise<Post | undefined> {
-    return await db.query.posts.findFirst({
+  async getPost(id: string, currentUserId?: string): Promise<Post | undefined> {
+    const post = await db.query.posts.findFirst({
       where: (posts, { eq }) => eq(posts.id, id),
       with: {
-        author: true,
-        comments: { with: { author: true } },
-        reactions: true
+        author: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true,
+            bio: true,
+            genres: true
+          }
+        },
+        comments: { 
+          with: { 
+            author: {
+              columns: {
+                id: true,
+                handle: true,
+                role: true,
+                verified: true
+              }
+            }
+          } 
+        },
+        reactions: {
+          with: {
+            user: {
+              columns: {
+                id: true,
+                handle: true,
+                role: true
+              }
+            }
+          }
+        }
       }
     });
+
+    if (!post) return undefined;
+
+    // Add likedByMe property if currentUserId is provided
+    if (currentUserId) {
+      return {
+        ...post,
+        likedByMe: post.reactions?.some(reaction => 
+          reaction.userId === currentUserId && reaction.kind === 'like'
+        ) || false
+      };
+    }
+
+    return post;
   }
   
   async createPost(insertPost: InsertPost): Promise<Post> {
@@ -106,7 +194,16 @@ export class DatabaseStorage implements IStorage {
   async getCommentsByPost(postId: string): Promise<Comment[]> {
     return await db.query.comments.findMany({
       where: (comments, { eq }) => eq(comments.postId, postId),
-      with: { author: true },
+      with: { 
+        author: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true
+          }
+        }
+      },
       orderBy: (comments, { asc }) => [asc(comments.createdAt)]
     });
   }
@@ -123,7 +220,15 @@ export class DatabaseStorage implements IStorage {
   async getReactionsByPost(postId: string): Promise<Reaction[]> {
     return await db.query.reactions.findMany({
       where: (reactions, { eq }) => eq(reactions.postId, postId),
-      with: { user: true }
+      with: { 
+        user: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true
+          }
+        }
+      }
     });
   }
   
@@ -134,11 +239,56 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return reaction;
   }
+
+  async getUserReaction(postId: string, userId: string, kind: string): Promise<Reaction | undefined> {
+    const [reaction] = await db
+      .select()
+      .from(reactions)
+      .where(and(
+        eq(reactions.postId, postId),
+        eq(reactions.userId, userId),
+        eq(reactions.kind, kind as any)
+      ));
+    return reaction || undefined;
+  }
+
+  async toggleReaction(postId: string, userId: string, kind: string): Promise<{ created: boolean; reaction?: Reaction }> {
+    // Check if reaction already exists
+    const existingReaction = await this.getUserReaction(postId, userId, kind);
+    
+    if (existingReaction) {
+      // Delete existing reaction
+      await db
+        .delete(reactions)
+        .where(eq(reactions.id, existingReaction.id));
+      return { created: false };
+    } else {
+      // Create new reaction
+      const [newReaction] = await db
+        .insert(reactions)
+        .values({
+          postId,
+          userId,
+          kind: kind as any
+        })
+        .returning();
+      return { created: true, reaction: newReaction };
+    }
+  }
   
   // Meme operations
   async getMemes(): Promise<Meme[]> {
     return await db.query.memes.findMany({
-      with: { owner: true },
+      with: { 
+        owner: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true
+          }
+        }
+      },
       orderBy: (memes, { desc }) => [desc(memes.createdAt)]
     });
   }
@@ -170,7 +320,17 @@ export class DatabaseStorage implements IStorage {
   // Gig operations
   async getGigs(): Promise<Gig[]> {
     return await db.query.gigs.findMany({
-      with: { artist: true },
+      with: { 
+        artist: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true,
+            bio: true
+          }
+        }
+      },
       orderBy: (gigs, { asc }) => [asc(gigs.date)]
     });
   }
@@ -178,7 +338,17 @@ export class DatabaseStorage implements IStorage {
   async getGigsByArtist(artistId: string): Promise<Gig[]> {
     return await db.query.gigs.findMany({
       where: (gigs, { eq }) => eq(gigs.artistId, artistId),
-      with: { artist: true },
+      with: { 
+        artist: {
+          columns: {
+            id: true,
+            handle: true,
+            role: true,
+            verified: true,
+            bio: true
+          }
+        }
+      },
       orderBy: (gigs, { asc }) => [asc(gigs.date)]
     });
   }
