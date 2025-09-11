@@ -53,8 +53,10 @@ export default function Header() {
               <Bell className="h-4 w-4" />
               <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Profile" data-testid="button-profile">
-              <User className="h-4 w-4" />
+            <Button variant="ghost" size="icon" asChild aria-label="Profile" data-testid="button-profile">
+              <Link href="/profile/current-user">
+                <User className="h-4 w-4" />
+              </Link>
             </Button>
           </div>
         </div>
